@@ -85,7 +85,8 @@ search:
 (&(objectClass=ciChangeRecord)(ciChangeSubject=<ciID>)(ciChangeTime>=20261215000000Z))
 ```
 
-Records are named `cn=<time>-<uuid>` under `ou=changelog` and purged by age. Writing
+Records are named `cn=<time>-<uuid>` under `ou=changelog`. Old ones are
+deleted by a job, or expire by themselves in AD. Writing
 them is best-effort: a failure is logged but does not fail the change itself.
 A change carried out from an approved request names that request in `ciRequest`.
 
@@ -113,6 +114,43 @@ be designed.
 In AD, a class can only be named in `possSuperiors` once it is in the schema cache,
 so the generator adds `ciApproval`'s `possSuperiors: ciChangeRequest` after a schema
 reload, then reloads again.
+
+### Groups
+
+A group is the directory's own kind of group with `ciGroup` added, which gives it a `ciID`:
+
+| | Active Directory | OpenDJ / PingDirectory |
+|---|---|---|
+| **Object classes** | `group`, `ciGroup` | `groupOfNames`, `ciGroup` |
+| **`sAMAccountName`** | The group's `ciID` | Not used |
+| **`groupType`** | `8`, a universal distribution group | Not used |
+| **A member's groups** | `memberOf` | `isMemberOf` |
+| **Including nested groups** | `(memberOf:1.2.840.113556.1.4.1941:=<group DN>)` | Included in `isMemberOf` |
+
+AD wants a `sAMAccountName` that is unique in the whole domain. With the `ciID` there, the
+name can repeat, so every app can have a `cn=read only`. Give group IDs a prefix of their
+own, such as `g`, so that they are not mistaken for people's.
+
+Set `groupType` on every group: without it AD makes a security group, and someone could then
+grant Windows permissions to what is only a role in an app.
+
+`(&(objectClass=ciGroup)(member=<DN>))` finds someone's direct groups in all of them.
+
+A `ciPerson` is not an AD account, but can be a member all the same, and `memberOf` follows,
+nested groups included. This was tried on AWS Managed Microsoft AD.
+
+`ou=app roles,ou=groups` is for apps that leave authorization to the directory: an OU per app,
+and in it a group per role. The starter tree has those of the IDMS app. An app should not be
+able to write its own.
+
+### Who writes an entry
+
+`ciAuthorizedSource` names the processes that are meant to write an entry: `IDMS_INGESTION`,
+`IDMS_ENGINE`, `IDMS_UI`, or `BOOTSTRAP` for what an administrator puts there. The IDMS will
+not write an entry that names others and not itself, and comparing it with the changelog shows
+changes from anywhere else. It is a label, not a lock: permissions in the directory still
+decide who can write. An entry whose classes do not have it, such as an OU or a group, gets
+the auxiliary class `ciManagedEntry` to hold it.
 
 ### Profiles
 
@@ -205,6 +243,10 @@ also adds `ciRequest` to the existing `ciChangeRecord`.
 The manager ID release (2026-12-17) is `--only ciManagerID,ciManagerSORID`, for a
 directory that already has the change-request release.
 
+The matching and groups release (2026-12-19) is
+`--only ciAuthorizedSource,ciMatchStatus,ciPriorCiID,ciManagedEntry`, for a
+directory that already has the manager ID release.
+
 - **Everything not named is taken to be in the directory already.** Name every new entry
   in the change, attributes and classes alike.
 - **Existing classes get modifies.** If a class you didn't name lists a new attribute in
@@ -218,11 +260,14 @@ directory that already has the change-request release.
 ## Creating the directory tree
 
 `config/dit.ldif` holds the starter OUs, with `@BASE_DN@` where the base DN goes. The base
-entry must already exist. Fill it in, then add the result with any LDAP client:
+entry must already exist, and so must the schema. Fill it in, then add the result with any
+LDAP client. The last two `-e` parts are for Active Directory only: they make the role groups
+AD's kind. Leave them out for OpenDJ or PingDirectory. The groups' IDs only have to be unique in
+the domain; change them if the domain has another copy of this tree.
 
 ```bash
 mkdir -p build
-sed 's/@BASE_DN@/OU=CORP,DC=corp,DC=example,DC=com/' config/dit.ldif > build/dit.ldif
+sed -e 's/@BASE_DN@/OU=CORP,DC=corp,DC=example,DC=com/' -e 's/^#AD //' -e '/^objectClass: groupOfNames$/d' config/dit.ldif > build/dit.ldif
 ldapadd -H ldap://localhost:1389 -D "<bind DN>" -W -f build/dit.ldif
 ```
 
