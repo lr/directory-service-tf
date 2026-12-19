@@ -9,13 +9,14 @@ Managed Microsoft AD) and OpenDJ-family directories (OpenDJ, PingDirectory).
 | Path | Purpose |
 |---|---|
 | `config/schema.yaml` | The schema: attribute types, object classes, OID arcs, search flags and profiles. The header comments document every key. |
+| `config/dit.ldif` | The starter directory tree: the OUs for people, SOR records, groups, change requests, the changelog and so on. See [Creating the directory tree](#creating-the-directory-tree). |
 | `generator/GenerateSchema.groovy` | Validates the YAML and writes schema files for each target. |
 | `build/schema/` | Generated output. Regenerate rather than editing by hand. |
 | `terraform/aws/` | Terraform for AWS Managed Microsoft AD: reusable modules and a complete example. |
 
 ## Generating schema
 
-Requires Groovy 5 (the `groovy-yaml` module ships with it). Run from the project root:
+Requires Groovy 5 or 6 (the `groovy-yaml` module ships with it). Run from the project root:
 
 ```bash
 groovy generator/GenerateSchema.groovy -t all -d corp.example.com
@@ -84,7 +85,7 @@ search:
 (&(objectClass=ciChangeRecord)(ciChangeSubject=<ciID>)(ciChangeTime>=20261215000000Z))
 ```
 
-Records are named `cn=<time>-<uuid>` under a changelog OU and purged by age. Writing
+Records are named `cn=<time>-<uuid>` under `ou=changelog` and purged by age. Writing
 them is best-effort: a failure is logged but does not fail the change itself.
 A change carried out from an approved request names that request in `ciRequest`.
 
@@ -129,9 +130,10 @@ groovy generator/GenerateSchema.groovy -t ad -d corp.example.com -p corporate
 ## Terraform (AWS)
 
 Terraform builds the infrastructure and stops at the directory's front door: it does
-not manage schema, OUs or entries. Those are applied as versioned changesets over LDAP
-(and, for AWS schema, through the schema extension API), using the Terraform outputs
-(directory ID, base DN, DNS IPs, admin secret ARN).
+not manage schema, OUs or entries. Those are applied over LDAP (and, for AWS schema,
+through the schema extension API), using the Terraform outputs (directory ID, base DN,
+DNS IPs, admin secret ARN). For now you apply them by hand, as described below; a runner
+that applies them as versioned changesets is planned.
 
 | Path | Purpose |
 |---|---|
@@ -213,6 +215,20 @@ directory that already has the change-request release.
 - **AD only.** OpenDJ-family directories take the whole `99-ci-schema.ldif` again, since
   their definitions can be replaced.
 
+## Creating the directory tree
+
+`config/dit.ldif` holds the starter OUs, with `@BASE_DN@` where the base DN goes. The base
+entry must already exist. Fill it in, then add the result with any LDAP client:
+
+```bash
+mkdir -p build
+sed 's/@BASE_DN@/OU=CORP,DC=corp,DC=example,DC=com/' config/dit.ldif > build/dit.ldif
+ldapadd -H ldap://localhost:1389 -D "<bind DN>" -W -f build/dit.ldif
+```
+
+On AWS Managed Microsoft AD, use the `delegated_ou_dn` output as the base DN, since that OU
+is where AWS lets you create entries.
+
 ## Things to know before deploying
 
 - **OIDs are permanent.** Every entry in `schema.yaml` has an explicit `oid`, fixed since
@@ -232,8 +248,9 @@ impose a choice. The options on AWS Managed Microsoft AD:
 - **No LDAPS, LDAP on 389 restricted by security group.** The cheapest option and fine for
   testing; simple binds and data cross the network unencrypted.
 - **Kerberos signing and sealing on 389.** Encrypted, no certificates or CA needed. Clients
-  need Kerberos configuration (keytab, `krb5.conf`). Support for this in
-  directory-service-jar is planned.
+  need Kerberos configuration (keytab, `krb5.conf`).
+  [directory-service-jar](https://github.com/lr/directory-service-jar) supports it from
+  version 0.14.0.
 - **LDAPS on 636 via your own enterprise CA.** AD CS on a small domain-joined Windows EC2
   instance, ideally a subordinate CA signed by the organization's existing root. Domain
   controllers then auto-enroll and renew their certificates.
@@ -273,3 +290,7 @@ Google Cloud's Managed Microsoft AD, by contrast, takes an uploaded PFX.
 - [inetOrgPerson class](https://learn.microsoft.com/en-us/windows/win32/adschema/c-inetorgperson)
 - [User class](https://learn.microsoft.com/en-us/windows/win32/adschema/c-user)
 - [Class inheritance in the Active Directory schema](https://learn.microsoft.com/en-us/windows/win32/ad/class-inheritance-in-the-active-directory-schema)
+
+## License
+
+directory-service-tf is licensed under the terms of the [BSD 3-Clause License](LICENSE).

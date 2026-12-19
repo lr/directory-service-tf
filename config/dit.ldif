@@ -82,6 +82,12 @@ objectClass: organizationalUnit
 ou: locations
 description: Top-level container for location objects
 
+dn: ou=requests,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: requests
+description: Top-level container for change request objects and their approvals
+
 dn: ou=changelog,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
