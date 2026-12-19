@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and adjust.
+region      = "us-west-2"
+domain_name = "corp.example.com"
+short_name  = "CORP"
+
+# Optional: a small host for SSM port forwarding to the directory (about $10/month
+# with its public IPv4 address). See ssm_host.tf.
+# enable_ssm_host = true

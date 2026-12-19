@@ -1,0 +1,89 @@
+dn: ou=people,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: people
+description: Container for people objects
+
+dn: ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: sors
+description: Top-level container for system of record (SOR) objects
+
+dn: ou=employees,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: employees
+description: Container for employee objects
+
+dn: ou=contingent workers,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: contingent workers
+description: Container for contingent workers objects
+
+dn: ou=affiliates,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: affiliates
+description: Container for affiliates objects
+
+dn: ou=agents,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: agents
+description: Container for AI agent objects
+
+dn: ou=services,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: services
+description: Container for service objects
+
+dn: ou=clones,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: clones
+description: Container for clone objects, like a user's test doppelganger profile
+
+dn: ou=sundries,ou=sors,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: sundries
+description: Container for sundry objects; each object in ou=people is eligible for a sundry object
+
+dn: ou=groups,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: groups
+description: Top-level container for group objects
+
+dn: ou=access,ou=groups,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: access
+description: Top-level container for access group objects
+
+dn: ou=org units,ou=groups,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: org units
+description: Top-level container for org unit group objects
+
+dn: ou=services,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: services
+description: Top-level container for service objects
+
+dn: ou=locations,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: locations
+description: Top-level container for location objects
+
+dn: ou=changelog,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+ou: changelog
+description: Top-level container for changelog objects

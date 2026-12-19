@@ -1,0 +1,39 @@
+# Generated schema output
+build/
+
+# Terraform. State and saved plans hold the directory's admin password in plain
+# text, so never commit them, whatever they are named.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.lock.info
+tfplan
+tfplan.*
+*.tfplan
+*.plan
+plan.out
+plan.json
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keytab
+krb5cc_*
+
+# macOS
+.DS_Store

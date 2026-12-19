@@ -1,0 +1,1190 @@
+#
+# Canonical Identity PEN
+# https://www.iana.org/assignments/enterprise-numbers/?q=61209
+#
+# OID base: 1.3.6.1.4.1.61209
+# CI core: 1.3.6.1.4.1.61209.1
+# Attributes: 1.3.6.1.4.1.61209.1.1
+# Object Classes: 1.3.6.1.4.1.61209.1.2
+
+#
+# NOTE: OIDs are permanent. Every entry has an explicit `oid` key, and the
+#   numbers are fixed: never renumber or reuse one. A new attribute/class gets
+#   the next free number under its arc, wherever it sorts (the generator names
+#   that number if an entry has no oid). Entries are sorted by name, not OID.
+#   For a directory that already has the schema, `--only <names>` generates
+#   just the new entries (AD); see the README.
+#
+
+#
+# Attribute `type` values, and what generator/GenerateSchema.groovy emits for
+# each. N is the attribute's number under the Attributes arc. SINGLE-VALUE /
+# isSingleValued come from `singleValue`; DESC / adminDescription from
+# `description`.
+#
+# string     Unicode string, case-insensitive
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' EQUALITY caseIgnoreMatch SUBSTR caseIgnoreSubstringsMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.15 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.12, oMSyntax 64
+#
+# boolean
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' EQUALITY booleanMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.7 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.8, oMSyntax 1
+#
+# timestamp  Generalized time
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' EQUALITY generalizedTimeMatch ORDERING generalizedTimeOrderingMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.24 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.11, oMSyntax 24
+#
+# dn         Distinguished name
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' SUP distinguishedName EQUALITY distinguishedNameMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.12 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.1, oMSyntax 127, oMObjectClass 1.3.12.2.1011.28.0.714
+#
+# integer    (not used yet)
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' EQUALITY integerMatch ORDERING integerOrderingMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.27 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.9, oMSyntax 2
+#
+# binary     Octet string: raw bytes, shown base64-encoded by LDIF tools
+#   OpenDJ:  ( 1.3.6.1.4.1.61209.1.1.N NAME '' DESC '' EQUALITY octetStringMatch SYNTAX 1.3.6.1.4.1.1466.115.121.1.40 [SINGLE-VALUE] X-ORIGIN 'Canonical Identity defined' )
+#   AD:      attributeSyntax 2.5.5.10, oMSyntax 4
+#
+# Attribute `searchFlags`: a list of the flags below. The generator adds them
+# up into AD's searchFlags bitmask, and turns index/tupleIndex into backend
+# indexes for OpenDJ/Ping (the opendj target's ci-indexes-*.dsconfig files). The
+# rest apply to AD only.
+# Unlike the OIDs, searchFlags can be changed after the schema is deployed.
+#
+#   flag              AD bit   effect
+#   index                  1   Index the attribute: equality, presence and initial
+#                              substring (foo*) searches. OpenDJ/Ping: equality and
+#                              presence index, plus ordering for timestamp/integer.
+#   containerIndex         2   Per-container index, for one-level searches in large
+#                              containers.
+#   anr                    4   Include in Ambiguous Name Resolution, i.e. (anr=x)
+#                              searches. Requires index, and type string. Use
+#                              sparingly: it widens every ANR query in the forest.
+#   preserveOnDelete       8   Keep the value on the tombstone when deleted.
+#   copy                  16   Copied by ADUC's "Copy..." user wizard (UI hint only).
+#   tupleIndex            32   Medial/final substring (*foo*, *foo) index; costly.
+#                              Requires type string. OpenDJ/Ping: substring index.
+#   subtreeIndex          64   Subtree index, for VLV searches.
+#   confidential         128   Reading needs Control Access, not just Read Property.
+#   neverAudit           256   Exclude value changes from directory change auditing.
+#   rodcFiltered         512   Not replicated to read-only DCs (RODC filtered set).
+#   baseOnly            2048   Returned only by base-scope searches.
+#
+#   Example:
+#       searchFlags:
+#           - index
+#           - anr
+#
+# ObjectClass keys:
+#   type           aux, structural or abstract. Either one type for every target,
+#                  or a map with a type for each of ad and opendj.
+#   sup            superclass (default: top). Either one name for every target,
+#                  or a map with a name for each of ad and opendj.
+#   must, may      attribute lists. Either one list for every target, or a map
+#                  with `all` plus `ad` and/or `opendj` lists, for attributes
+#                  that only one directory defines or does not already inherit.
+#                  Lists can include the shared sets in `attributeSets` by alias
+#                  (*name). An attribute in both must and may is required: must
+#                  wins, so classes can share a may list and each require a
+#                  different member of it.
+#   possSuperiors  AD only, structural only: classes this can be created
+#                  under (default: organizationalUnit, container, domainDNS).
+#                  It may name one of our own structural classes; the AD
+#                  output then adds that reference after a schema reload.
+#   rdnAttribute   AD only, structural only: the class's naming attribute
+#                  (rDNAttID; default cn). It must be in the class's must list,
+#                  and one of ours must be a single-valued string. OpenDJ/Ping
+#                  do not fix a naming attribute per class, so entries there
+#                  are simply named with the same attribute.
+#
+# Naming: an SOR record is named by its ID, ciSORID=<SOR code>-<ID> (e.g.
+# ciSORID=wd-12345), in every directory. ciSORID always carries the SOR's code
+# (ciSORCode) as a prefix, so IDs from different SORs never clash and a record
+# is looked up by its ciSORID alone. A person record is cn=<ciID> in AD; on
+# OpenDJ/Ping a ciPerson entry is an inetOrgPerson and may be named as usual.
+#
+
+# values can be ad or opendj (ad needs --domain)
+schemaType: ad
+
+# OID arcs. Every entry's `oid` must be under its section's arc.
+oidArcs:
+    attributeTypes: 1.3.6.1.4.1.61209.1.1
+    objectClasses: 1.3.6.1.4.1.61209.1.2
+
+# Subsets of the schema for other directories, generated with -p <profile>.
+# A profile emits only the listed entries, with the same OIDs and flags as the
+# full schema, so definitions stay identical everywhere they are deployed.
+profiles:
+    corporate:
+        description: Minimal extension for a corporate AD forest, linking accounts and groups to their Canonical Identity
+        attributeTypes:
+            - ciID
+            - ciLabel
+            - ciMemberURL
+            - ciSyncTarget
+            - ciTag
+        objectClasses:
+            - ciAccount
+            - ciGroup
+
+# Shared attribute lists, used by objectClasses through YAML aliases (*name).
+# A must/may list can mix aliases and names: nested lists are flattened.
+attributeSets:
+    # Every ci attribute a person or SOR record can carry: all of them except the
+    # parent org unit attributes, which describe org units rather than people.
+    ciAttributes: &ciAttributes
+        - ciAffiliation
+        - ciAffiliationCode
+        - ciAssistant
+        - ciAssistantTo
+        - ciConfigItem
+        - ciCostCenter
+        - ciCostCenterCode
+        - ciPrimaryCostCenter
+        - ciPrimaryCostCenterCode
+        - ciDepartment
+        - ciDepartmentCode
+        - ciPrimaryDepartment
+        - ciPrimaryDepartmentCode
+        - ciDivision
+        - ciDivisionCode
+        - ciEndDate
+        - ciEntitlement
+        - ciEntitlementCode
+        - ciEntityType
+        - ciEntityTypeCode
+        - ciID
+        - ciIsManager
+        - ciJob
+        - ciJobCode
+        - ciPrimaryJob
+        - ciPrimaryJobCode
+        - ciJobFamily
+        - ciJobFamilyCode
+        - ciPrimaryJobFamily
+        - ciPrimaryJobFamilyCode
+        - ciLabel
+        - ciLevel
+        - ciLevelCode
+        - ciLOAEndDate
+        - ciLOAStartDate
+        - ciLOAStatus
+        - ciLOAStatusCode
+        - ciLocation
+        - ciLocationCode
+        - ciPrimaryLocation
+        - ciPrimaryLocationCode
+        - ciLoginPrefix
+        - ciManagerCiID
+        - ciManagerID
+        - ciManagerLoginPrefix
+        - ciManagerName
+        - ciManagerSORID
+        - ciMiddleName
+        - ciModifiersName
+        - ciModifyReason
+        - ciNamePronunciation
+        - ciNickname
+        - ciNotes
+        - ciObjectType
+        - ciObjectTypeCode
+        - ciOrgUnit
+        - ciOrgUnitCode
+        - ciPrimaryOrgUnit
+        - ciPrimaryOrgUnitCode
+        - ciPersonType
+        - ciPersonTypeCode
+        - ciPosition
+        - ciPositionCode
+        - ciPrimaryPosition
+        - ciPrimaryPositionCode
+        - ciPreferredName
+        - ciPrimaryRecord
+        - ciPriorUsername
+        - ciPronouns
+        - ciRelease
+        - ciReleaseCode
+        - ciSOR
+        - ciSORCode
+        - ciSORID
+        - ciSORStatus
+        - ciSORStatusCode
+        - ciStartDate
+        - ciStatus
+        - ciStatusCode
+        - ciSubTeam
+        - ciSubTeamCode
+        - ciPrimarySubTeam
+        - ciPrimarySubTeamCode
+        - ciSupOrg
+        - ciSupOrgCode
+        - ciPrimarySupOrg
+        - ciPrimarySupOrgCode
+        - ciTag
+        - ciTeam
+        - ciTeamCode
+        - ciPrimaryTeam
+        - ciPrimaryTeamCode
+        - ciTitleCode
+        - ciPrimaryTitle
+        - ciPrimaryTitleCode
+        - ciUsername
+        - ciWorkingTitle
+        - ciWorkingTitleCode
+    # Standard person attributes (person, organizationalPerson and inetOrgPerson;
+    # RFC 4519 and RFC 2798), all of which exist in both AD and OpenDJ. Left out:
+    # credentials (userPassword, userCertificate, userSMIMECertificate,
+    # userPKCS12), and cn, description and displayName, which AD's top provides.
+    personAttributes: &personAttributes
+        - audio
+        - businessCategory
+        - c
+        - carLicense
+        - departmentNumber
+        - destinationIndicator
+        - employeeNumber
+        - employeeType
+        - facsimileTelephoneNumber
+        - generationQualifier
+        - givenName
+        - homePhone
+        - homePostalAddress
+        - initials
+        - internationaliSDNNumber
+        - jpegPhoto
+        - l
+        - labeledURI
+        - mail
+        - manager
+        - mobile
+        - o
+        - otherMailbox
+        - ou
+        - pager
+        - personalTitle
+        - photo
+        - physicalDeliveryOfficeName
+        - postOfficeBox
+        - postalAddress
+        - postalCode
+        - preferredDeliveryMethod
+        - preferredLanguage
+        - registeredAddress
+        - roomNumber
+        - secretary
+        - seeAlso
+        - sn
+        - st
+        - street
+        - telephoneNumber
+        - teletexTerminalIdentifier
+        - telexNumber
+        - title
+        - uid
+        - x121Address
+        - x500UniqueIdentifier
+
+schema:
+    attributeTypes:
+        ciAffiliation:
+            oid: 1.3.6.1.4.1.61209.1.1.1
+            type: string
+            singleValue: false
+            description: The name of an affiliation type
+            searchFlags:
+        ciAffiliationCode:
+            oid: 1.3.6.1.4.1.61209.1.1.2
+            type: string
+            singleValue: false
+            description: The code associated with an affiliation type
+            searchFlags:
+        ciApprover:
+            oid: 1.3.6.1.4.1.61209.1.1.110
+            type: string
+            singleValue: true
+            description: The ciID or DN of the person/entity who made an approval decision
+            searchFlags:
+                - index
+        ciAssistant:
+            oid: 1.3.6.1.4.1.61209.1.1.3
+            type: dn
+            singleValue: false
+            description: The DN of an assistant to a person/entity
+            searchFlags:
+        ciAssistantTo:
+            oid: 1.3.6.1.4.1.61209.1.1.4
+            type: dn
+            singleValue: false
+            description: The DN of a person/entity to whom this person/entity is an assistant
+            searchFlags:
+        ciChanges:
+            oid: 1.3.6.1.4.1.61209.1.1.5
+            type: binary
+            singleValue: true
+            description: The change made, or proposed, to an entry, as an LDIF change record
+            searchFlags:
+        ciChangeSubject:
+            oid: 1.3.6.1.4.1.61209.1.1.6
+            type: string
+            singleValue: false
+            description: The ciID or DN of an entry affected by a change, such as its target or a member added to or removed from a group
+            searchFlags:
+                - index
+        ciChangeTarget:
+            oid: 1.3.6.1.4.1.61209.1.1.7
+            type: string
+            singleValue: true
+            description: The DN of the entry a change was made to, as it was at the time
+            searchFlags:
+                - index
+        ciChangeTime:
+            oid: 1.3.6.1.4.1.61209.1.1.8
+            type: timestamp
+            singleValue: true
+            description: The time a change was made
+            searchFlags:
+                - index
+        ciChangeType:
+            oid: 1.3.6.1.4.1.61209.1.1.9
+            type: string
+            singleValue: true
+            description: 'The type of a change: add, modify, delete or modrdn'
+            searchFlags:
+        ciConfigItem:
+            oid: 1.3.6.1.4.1.61209.1.1.10
+            type: string
+            singleValue: false
+            description: The name of a configuration item
+            searchFlags:
+        ciCostCenter:
+            oid: 1.3.6.1.4.1.61209.1.1.11
+            type: string
+            singleValue: false
+            description: The name of a cost center
+            searchFlags:
+        ciCostCenterCode:
+            oid: 1.3.6.1.4.1.61209.1.1.12
+            type: string
+            singleValue: false
+            description: The code associated with a cost center
+            searchFlags:
+        ciPrimaryCostCenter:
+            oid: 1.3.6.1.4.1.61209.1.1.13
+            type: string
+            singleValue: true
+            description: The name of a primary cost center
+            searchFlags:
+        ciPrimaryCostCenterCode:
+            oid: 1.3.6.1.4.1.61209.1.1.14
+            type: string
+            singleValue: true
+            description: The code associated with a primary cost center
+            searchFlags:
+        ciDecision:
+            oid: 1.3.6.1.4.1.61209.1.1.111
+            type: string
+            singleValue: true
+            description: 'The outcome of an approval decision: approved or rejected'
+            searchFlags:
+        ciDecisionTime:
+            oid: 1.3.6.1.4.1.61209.1.1.112
+            type: timestamp
+            singleValue: true
+            description: The time an approval decision was made
+            searchFlags:
+                - index
+        ciDepartment:
+            oid: 1.3.6.1.4.1.61209.1.1.15
+            type: string
+            singleValue: false
+            description: The name of a department
+            searchFlags:
+        ciDepartmentCode:
+            oid: 1.3.6.1.4.1.61209.1.1.16
+            type: string
+            singleValue: false
+            description: The code associated with a department
+            searchFlags:
+        ciPrimaryDepartment:
+            oid: 1.3.6.1.4.1.61209.1.1.17
+            type: string
+            singleValue: true
+            description: The name of a primary department
+            searchFlags:
+        ciPrimaryDepartmentCode:
+            oid: 1.3.6.1.4.1.61209.1.1.18
+            type: string
+            singleValue: true
+            description: The code associated with a primary department
+            searchFlags:
+        ciDivision:
+            oid: 1.3.6.1.4.1.61209.1.1.19
+            type: string
+            singleValue: false
+            description: The name of a division
+            searchFlags:
+        ciDivisionCode:
+            oid: 1.3.6.1.4.1.61209.1.1.20
+            type: string
+            singleValue: false
+            description: The code associated with a division
+            searchFlags:
+        ciEndDate:
+            oid: 1.3.6.1.4.1.61209.1.1.21
+            type: timestamp
+            singleValue: true
+            description: The date on which a person/entity's association or record ends
+            searchFlags:
+        ciEntitlement:
+            oid: 1.3.6.1.4.1.61209.1.1.22
+            type: string
+            singleValue: false
+            description: The name of an entitlement
+            searchFlags:
+        ciEntitlementCode:
+            oid: 1.3.6.1.4.1.61209.1.1.23
+            type: string
+            singleValue: false
+            description: The code associated with an entitlement
+            searchFlags:
+        ciEntityType:
+            oid: 1.3.6.1.4.1.61209.1.1.24
+            type: string
+            singleValue: false
+            description: The name of an entity type
+            searchFlags:
+        ciEntityTypeCode:
+            oid: 1.3.6.1.4.1.61209.1.1.25
+            type: string
+            singleValue: false
+            description: The code associated with an entity type
+            searchFlags:
+        ciID:
+            oid: 1.3.6.1.4.1.61209.1.1.26
+            type: string
+            singleValue: true
+            description: The unique Canonical Identity identifier for a person, group or other entity
+            searchFlags:
+                - index
+                - preserveOnDelete
+        ciImmediateParentOrgUnit:
+            oid: 1.3.6.1.4.1.61209.1.1.27
+            type: string
+            singleValue: true
+            description: The name of the immediate parent of an organizational unit
+            searchFlags:
+        ciImmediateParentOrgUnitCode:
+            oid: 1.3.6.1.4.1.61209.1.1.28
+            type: string
+            singleValue: true
+            description: The code associated with the immediate parent of an organizational unit
+            searchFlags:
+        ciIsManager:
+            oid: 1.3.6.1.4.1.61209.1.1.29
+            type: boolean
+            singleValue: true
+            description: Indicates whether a person is a manager
+            searchFlags:
+        ciJob:
+            oid: 1.3.6.1.4.1.61209.1.1.30
+            type: string
+            singleValue: false
+            description: The name of a job
+            searchFlags:
+        ciJobCode:
+            oid: 1.3.6.1.4.1.61209.1.1.31
+            type: string
+            singleValue: false
+            description: The code associated with a job
+            searchFlags:
+        ciPrimaryJob:
+            oid: 1.3.6.1.4.1.61209.1.1.32
+            type: string
+            singleValue: true
+            description: The name of a primary job
+            searchFlags:
+        ciPrimaryJobCode:
+            oid: 1.3.6.1.4.1.61209.1.1.33
+            type: string
+            singleValue: true
+            description: The code associated with a primary job
+            searchFlags:
+        ciJobFamily:
+            oid: 1.3.6.1.4.1.61209.1.1.34
+            type: string
+            singleValue: false
+            description: The name of a job family to which a job belongs
+            searchFlags:
+        ciJobFamilyCode:
+            oid: 1.3.6.1.4.1.61209.1.1.35
+            type: string
+            singleValue: false
+            description: The code associated with a job family to which a job belongs
+            searchFlags:
+        ciPrimaryJobFamily:
+            oid: 1.3.6.1.4.1.61209.1.1.36
+            type: string
+            singleValue: true
+            description: The name of the primary job family to which a job belongs
+            searchFlags:
+        ciPrimaryJobFamilyCode:
+            oid: 1.3.6.1.4.1.61209.1.1.37
+            type: string
+            singleValue: true
+            description: The code associated with the primary job family to which a job belongs
+            searchFlags:
+        ciLabel:
+            oid: 1.3.6.1.4.1.61209.1.1.38
+            type: string
+            singleValue: false
+            description: A label applied to a person/entity
+            searchFlags:
+        ciLevel:
+            oid: 1.3.6.1.4.1.61209.1.1.39
+            type: string
+            singleValue: false
+            description: The name of a level
+            searchFlags:
+        ciLevelCode:
+            oid: 1.3.6.1.4.1.61209.1.1.40
+            type: string
+            singleValue: false
+            description: The code associated with a level
+            searchFlags:
+        ciLOAEndDate:
+            oid: 1.3.6.1.4.1.61209.1.1.41
+            type: timestamp
+            singleValue: true
+            description: The date on which a leave of absence (LOA) ends
+            searchFlags:
+        ciLOAStartDate:
+            oid: 1.3.6.1.4.1.61209.1.1.42
+            type: timestamp
+            singleValue: true
+            description: The date on which a leave of absence (LOA) begins
+            searchFlags:
+        ciLOAStatus:
+            oid: 1.3.6.1.4.1.61209.1.1.43
+            type: string
+            singleValue: true
+            description: The name of a leave of absence (LOA) status
+            searchFlags:
+        ciLOAStatusCode:
+            oid: 1.3.6.1.4.1.61209.1.1.44
+            type: string
+            singleValue: true
+            description: The code associated with a leave of absence (LOA) status
+            searchFlags:
+        ciLocation:
+            oid: 1.3.6.1.4.1.61209.1.1.45
+            type: string
+            singleValue: false
+            description: The name of a location
+            searchFlags:
+        ciLocationCode:
+            oid: 1.3.6.1.4.1.61209.1.1.46
+            type: string
+            singleValue: false
+            description: The code associated with a location
+            searchFlags:
+        ciPrimaryLocation:
+            oid: 1.3.6.1.4.1.61209.1.1.47
+            type: string
+            singleValue: true
+            description: The name of a primary location
+            searchFlags:
+        ciPrimaryLocationCode:
+            oid: 1.3.6.1.4.1.61209.1.1.48
+            type: string
+            singleValue: true
+            description: The code associated with a primary location
+            searchFlags:
+        ciLoginPrefix:
+            oid: 1.3.6.1.4.1.61209.1.1.49
+            type: string
+            singleValue: false
+            description: The login prefix of a person/entity
+            searchFlags:
+        ciManagerCiID:
+            oid: 1.3.6.1.4.1.61209.1.1.50
+            type: string
+            singleValue: false
+            description: The Canonical Identity ID (ciID) of a person's manager
+            searchFlags:
+        ciManagerID:
+            oid: 1.3.6.1.4.1.61209.1.1.117
+            type: string
+            singleValue: false
+            # The ID people and systems know the manager by, such as an employee
+            # ID. It is set when a person is canonicalized, and need not be the
+            # ID the SOR uses (ciManagerSORID) or our own (ciManagerCiID).
+            description: The identifier an organization uses for a person's manager, such as an employee ID
+            searchFlags:
+        ciManagerLoginPrefix:
+            oid: 1.3.6.1.4.1.61209.1.1.51
+            type: string
+            singleValue: false
+            description: The login prefix of a person's manager
+            searchFlags:
+        ciManagerName:
+            oid: 1.3.6.1.4.1.61209.1.1.52
+            type: string
+            singleValue: false
+            description: The name of a person's manager
+            searchFlags:
+        ciManagerSORID:
+            oid: 1.3.6.1.4.1.61209.1.1.118
+            type: string
+            singleValue: false
+            # The same value as ciSORID on the manager's own record, prefix
+            # included, so the manager's record can be looked up with it.
+            description: The identifier (ciSORID) of a person's manager within a System of Record (SOR), prefixed with the SOR's code
+            searchFlags:
+        ciMemberURL:
+            oid: 1.3.6.1.4.1.61209.1.1.53
+            type: string
+            singleValue: false
+            description: A dynamic membership rule for a group, evaluated by the sync process to maintain the group's members
+            searchFlags:
+        ciMiddleName:
+            oid: 1.3.6.1.4.1.61209.1.1.54
+            type: string
+            singleValue: false
+            description: The middle name of a person
+            searchFlags:
+        ciModifiersName:
+            oid: 1.3.6.1.4.1.61209.1.1.55
+            type: string
+            singleValue: true
+            description: The name of the person/entity that last modified a record
+            searchFlags:
+        ciModifyReason:
+            oid: 1.3.6.1.4.1.61209.1.1.56
+            type: string
+            singleValue: true
+            description: The reason a record was last modified
+            searchFlags:
+        ciNamePronunciation:
+            oid: 1.3.6.1.4.1.61209.1.1.57
+            type: string
+            singleValue: false
+            description: The phonetic pronunciation of a person's name
+            searchFlags:
+        ciNickname:
+            oid: 1.3.6.1.4.1.61209.1.1.58
+            type: string
+            singleValue: true
+            description: The nickname of a person
+            searchFlags:
+        ciNotes:
+            oid: 1.3.6.1.4.1.61209.1.1.59
+            type: string
+            singleValue: false
+            description: Free-text notes about a person/entity
+            searchFlags:
+        ciObjectType:
+            oid: 1.3.6.1.4.1.61209.1.1.60
+            type: string
+            singleValue: false
+            description: The name of an object type
+            searchFlags:
+        ciObjectTypeCode:
+            oid: 1.3.6.1.4.1.61209.1.1.61
+            type: string
+            singleValue: false
+            description: The code associated with an object type
+            searchFlags:
+        ciOrgUnit:
+            oid: 1.3.6.1.4.1.61209.1.1.62
+            type: string
+            singleValue: false
+            description: The name of an organizational unit
+            searchFlags:
+        ciOrgUnitCode:
+            oid: 1.3.6.1.4.1.61209.1.1.63
+            type: string
+            singleValue: false
+            description: The code associated with an organizational unit
+            searchFlags:
+        ciPrimaryOrgUnit:
+            oid: 1.3.6.1.4.1.61209.1.1.64
+            type: string
+            singleValue: true
+            description: The name of a primary organizational unit
+            searchFlags:
+        ciPrimaryOrgUnitCode:
+            oid: 1.3.6.1.4.1.61209.1.1.65
+            type: string
+            singleValue: true
+            description: The code associated with a primary organizational unit
+            searchFlags:
+        ciParentOrgUnit:
+            oid: 1.3.6.1.4.1.61209.1.1.66
+            type: string
+            singleValue: false
+            description: The name of a parent organizational unit
+            searchFlags:
+        ciParentOrgUnitCode:
+            oid: 1.3.6.1.4.1.61209.1.1.67
+            type: string
+            singleValue: false
+            description: The code associated with a parent organizational unit
+            searchFlags:
+        ciPrimaryParentOrgUnit:
+            oid: 1.3.6.1.4.1.61209.1.1.68
+            type: string
+            singleValue: true
+            description: The name of a primary parent organizational unit
+            searchFlags:
+        ciPrimaryParentOrgUnitCode:
+            oid: 1.3.6.1.4.1.61209.1.1.69
+            type: string
+            singleValue: true
+            description: The code associated with a primary parent organizational unit
+            searchFlags:
+        ciPersonType:
+            oid: 1.3.6.1.4.1.61209.1.1.70
+            type: string
+            singleValue: false
+            description: The name of a person type
+            searchFlags:
+        ciPersonTypeCode:
+            oid: 1.3.6.1.4.1.61209.1.1.71
+            type: string
+            singleValue: false
+            description: The code associated with a person type
+            searchFlags:
+        ciPosition:
+            oid: 1.3.6.1.4.1.61209.1.1.72
+            type: string
+            singleValue: false
+            description: The name of a position
+            searchFlags:
+        ciPositionCode:
+            oid: 1.3.6.1.4.1.61209.1.1.73
+            type: string
+            singleValue: false
+            description: The code associated with a position
+            searchFlags:
+        ciPrimaryPosition:
+            oid: 1.3.6.1.4.1.61209.1.1.74
+            type: string
+            singleValue: true
+            description: The name of a primary position
+            searchFlags:
+        ciPrimaryPositionCode:
+            oid: 1.3.6.1.4.1.61209.1.1.75
+            type: string
+            singleValue: true
+            description: The code associated with a primary position
+            searchFlags:
+        ciPreferredName:
+            oid: 1.3.6.1.4.1.61209.1.1.76
+            type: string
+            singleValue: true
+            description: The preferred name of a person
+            searchFlags:
+        ciPrimaryRecord:
+            oid: 1.3.6.1.4.1.61209.1.1.77
+            type: boolean
+            singleValue: true
+            description: Indicates whether a record is the primary record for a person/entity
+            searchFlags:
+        ciPriorUsername:
+            oid: 1.3.6.1.4.1.61209.1.1.78
+            type: string
+            singleValue: false
+            description: A username previously held by a person/entity
+            searchFlags:
+        ciPronouns:
+            oid: 1.3.6.1.4.1.61209.1.1.79
+            type: string
+            singleValue: false
+            description: The pronouns of a person
+            searchFlags:
+        ciRelease:
+            oid: 1.3.6.1.4.1.61209.1.1.80
+            type: string
+            singleValue: false
+            description: The name of a release of a record
+            searchFlags:
+        ciReleaseCode:
+            oid: 1.3.6.1.4.1.61209.1.1.81
+            type: string
+            singleValue: false
+            description: The code associated with a release of a record
+            searchFlags:
+        ciRequest:
+            oid: 1.3.6.1.4.1.61209.1.1.113
+            type: string
+            singleValue: true
+            description: The DN of the change request that a change carried out
+            searchFlags:
+                - index
+        ciRequester:
+            oid: 1.3.6.1.4.1.61209.1.1.114
+            type: string
+            singleValue: true
+            description: The ciID or DN of the person/entity who requested a change
+            searchFlags:
+                - index
+        ciRequestStatus:
+            oid: 1.3.6.1.4.1.61209.1.1.115
+            type: string
+            singleValue: true
+            description: 'The status of a change request: pending, approved, rejected, applied, failed, cancelled or expired'
+            searchFlags:
+                - index
+        ciRequestTime:
+            oid: 1.3.6.1.4.1.61209.1.1.116
+            type: timestamp
+            singleValue: true
+            description: The time a change was requested
+            searchFlags:
+                - index
+        ciSOR:
+            oid: 1.3.6.1.4.1.61209.1.1.82
+            type: string
+            singleValue: true
+            description: The name of a System of Record (SOR)
+            searchFlags:
+        ciSORCode:
+            oid: 1.3.6.1.4.1.61209.1.1.83
+            type: string
+            singleValue: true
+            description: The code associated with a System of Record (SOR)
+            searchFlags:
+        ciSORID:
+            oid: 1.3.6.1.4.1.61209.1.1.84
+            type: string
+            singleValue: true
+            # Always prefixed with the SOR's code (ciSORCode), e.g. wd-12345, so
+            # IDs from different SORs never clash. The naming attribute of
+            # ciSORRecord.
+            description: The identifier of a person/entity within a System of Record (SOR), prefixed with the SOR's code
+            searchFlags:
+                - preserveOnDelete
+        ciSORStatus:
+            oid: 1.3.6.1.4.1.61209.1.1.85
+            type: string
+            singleValue: true
+            description: The name of a person/entity's status within a System of Record (SOR)
+            searchFlags:
+        ciSORStatusCode:
+            oid: 1.3.6.1.4.1.61209.1.1.86
+            type: string
+            singleValue: true
+            description: The code associated with a person/entity's status within a System of Record (SOR)
+            searchFlags:
+        ciStartDate:
+            oid: 1.3.6.1.4.1.61209.1.1.87
+            type: timestamp
+            singleValue: true
+            description: The date on which a person/entity's association or record begins
+            searchFlags:
+        ciStatus:
+            oid: 1.3.6.1.4.1.61209.1.1.88
+            type: string
+            singleValue: true
+            description: The name of a person/entity's status
+            searchFlags:
+        ciStatusCode:
+            oid: 1.3.6.1.4.1.61209.1.1.89
+            type: string
+            singleValue: true
+            description: The code associated with a person/entity's status
+            searchFlags:
+        ciSubTeam:
+            oid: 1.3.6.1.4.1.61209.1.1.90
+            type: string
+            singleValue: false
+            description: The name of a sub-team
+            searchFlags:
+        ciSubTeamCode:
+            oid: 1.3.6.1.4.1.61209.1.1.91
+            type: string
+            singleValue: false
+            description: The code associated with a sub-team
+            searchFlags:
+        ciPrimarySubTeam:
+            oid: 1.3.6.1.4.1.61209.1.1.92
+            type: string
+            singleValue: true
+            description: The name of a primary sub-team
+            searchFlags:
+        ciPrimarySubTeamCode:
+            oid: 1.3.6.1.4.1.61209.1.1.93
+            type: string
+            singleValue: true
+            description: The code associated with a primary sub-team
+            searchFlags:
+        ciSupOrg:
+            oid: 1.3.6.1.4.1.61209.1.1.94
+            type: string
+            singleValue: false
+            description: The name of a supervisory organization
+            searchFlags:
+        ciSupOrgCode:
+            oid: 1.3.6.1.4.1.61209.1.1.95
+            type: string
+            singleValue: false
+            description: The code associated with a supervisory organization
+            searchFlags:
+        ciPrimarySupOrg:
+            oid: 1.3.6.1.4.1.61209.1.1.96
+            type: string
+            singleValue: true
+            description: The name of a primary supervisory organization
+            searchFlags:
+        ciPrimarySupOrgCode:
+            oid: 1.3.6.1.4.1.61209.1.1.97
+            type: string
+            singleValue: true
+            description: The code associated with a primary supervisory organization
+            searchFlags:
+        ciSyncTarget:
+            oid: 1.3.6.1.4.1.61209.1.1.98
+            type: string
+            singleValue: false
+            description: A target system to which the sync process provisions a group
+            searchFlags:
+        ciTag:
+            oid: 1.3.6.1.4.1.61209.1.1.99
+            type: string
+            singleValue: false
+            description: A tag applied to a person/entity
+            searchFlags:
+        ciTeam:
+            oid: 1.3.6.1.4.1.61209.1.1.100
+            type: string
+            singleValue: false
+            description: The name of a team
+            searchFlags:
+        ciTeamCode:
+            oid: 1.3.6.1.4.1.61209.1.1.101
+            type: string
+            singleValue: false
+            description: The code associated with a team
+            searchFlags:
+        ciPrimaryTeam:
+            oid: 1.3.6.1.4.1.61209.1.1.102
+            type: string
+            singleValue: true
+            description: The name of a primary team
+            searchFlags:
+        ciPrimaryTeamCode:
+            oid: 1.3.6.1.4.1.61209.1.1.103
+            type: string
+            singleValue: true
+            description: The code associated with a primary team
+            searchFlags:
+        ciTitleCode:
+            oid: 1.3.6.1.4.1.61209.1.1.104
+            type: string
+            singleValue: false
+            description: The code associated with a title
+            searchFlags:
+        ciPrimaryTitle:
+            oid: 1.3.6.1.4.1.61209.1.1.105
+            type: string
+            singleValue: true
+            description: The name of a primary title
+            searchFlags:
+        ciPrimaryTitleCode:
+            oid: 1.3.6.1.4.1.61209.1.1.106
+            type: string
+            singleValue: true
+            description: The code associated with a primary title
+            searchFlags:
+        ciUsername:
+            oid: 1.3.6.1.4.1.61209.1.1.107
+            type: string
+            singleValue: false
+            description: The username of a person/entity
+            searchFlags:
+        ciWorkingTitle:
+            oid: 1.3.6.1.4.1.61209.1.1.108
+            type: string
+            singleValue: false
+            description: A working title for a person/entity
+            searchFlags:
+        ciWorkingTitleCode:
+            oid: 1.3.6.1.4.1.61209.1.1.109
+            type: string
+            singleValue: false
+            description: The code associated with a working title
+            searchFlags:
+    objectClasses:
+        ciPerson:
+            # OpenDJ/Ping: auxiliary, added to inetOrgPerson entries (and eduPerson
+            # and the like), which supply the standard person attributes. AD:
+            # structural under organizationalPerson, because AD's inetOrgPerson is
+            # a subclass of user (an account); it adds the inetOrgPerson attributes
+            # that AD's organizationalPerson lacks, plus notes.
+            oid: 1.3.6.1.4.1.61209.1.2.1
+            type:
+                ad: structural
+                opendj: aux
+            description: A person record
+            sup:
+                ad: organizationalPerson
+                opendj: top
+            must:
+                - ciID
+            may:
+                all: *ciAttributes
+                ad:
+                    - audio
+                    - businessCategory
+                    - carLicense
+                    - departmentNumber
+                    - employeeNumber
+                    - employeeType
+                    - jpegPhoto
+                    - labeledURI
+                    - notes
+                    - photo
+                    - preferredLanguage
+                    - roomNumber
+                    - secretary
+                    - uid
+                    - x500UniqueIdentifier
+                opendj:
+                    # Not in inetOrgPerson, so the aux class adds them.
+                    - c
+                    - generationQualifier
+                    - otherMailbox
+                    - personalTitle
+        ciAccount:
+            oid: 1.3.6.1.4.1.61209.1.2.2
+            type: aux
+            description: An account linked to its Canonical Identity
+            must:
+                - ciID
+            may:
+                - ciLabel
+                - ciTag
+        ciGroup:
+            oid: 1.3.6.1.4.1.61209.1.2.3
+            type: aux
+            description: A group linked to its Canonical Identity
+            must:
+                - ciID
+            may:
+                - ciLabel
+                - ciMemberURL
+                - ciSyncTarget
+                - ciTag
+        ciOrgUnitRecord:
+            oid: 1.3.6.1.4.1.61209.1.2.4
+            type: aux
+            description:
+            must:
+                - 
+            may:
+                -
+        ciSORRecord:
+            # Structural and stand-alone (SUP top) in every directory, so SOR records
+            # are found as such and stay out of person searches. Allows everything a
+            # person record can hold, since each SOR supplies different parts.
+            oid: 1.3.6.1.4.1.61209.1.2.5
+            type: structural
+            description:
+            rdnAttribute: ciSORID
+            must:
+                - ciSORID
+            may:
+                all: [*ciAttributes, *personAttributes]
+                ad:
+                    # Only AD defines these. AD's top already provides cn,
+                    # description, displayName and adminDescription.
+                    - assistant
+                    - middleName
+                    - notes
+                opendj:
+                    # Provided by top in AD, so listed here for OpenDJ only.
+                    - cn
+                    - description
+                    - displayName
+        ciConfigItemRecord:
+            oid: 1.3.6.1.4.1.61209.1.2.6
+            type: structural
+            description:
+            must:
+                - 
+            may:
+                -
+        ciLocationRecord:
+            oid: 1.3.6.1.4.1.61209.1.2.7
+            type: structural
+            description:
+            must:
+                - 
+            may:
+                -
+        ciChangeRecord:
+            # One change to one entry, written by the save/sync process right after
+            # the change itself (AD has no changelog). Named cn=<time>-<uuid> under
+            # a changelog OU, and purged by age. Search by ciChangeSubject (who or
+            # what was affected), ciChangeTarget and ciChangeTime; ciModifiersName
+            # and ciModifyReason say who made the change and why.
+            oid: 1.3.6.1.4.1.61209.1.2.8
+            type: structural
+            description: A record of a change made to an entry
+            must:
+                - cn
+                - ciChangeTarget
+                - ciChangeTime
+                - ciChangeType
+            may:
+                - ciChanges
+                - ciChangeSubject
+                - ciID
+                - ciModifiersName
+                - ciModifyReason
+                - ciRequest
+        ciChangeRequest:
+            # A proposed change to one entry, such as creating a group or changing a
+            # group's rule. Named cn=<time>-<uuid> under ou=requests; users write
+            # requests, and only the IDMS writes the entries they change. ciChanges
+            # holds the change as an LDIF change record; a modify should delete old
+            # values and add new ones, rather than replace them, so that applying it
+            # after the entry has changed fails instead of overwriting the newer
+            # change. Once applied, the resulting ciChangeRecord names this request
+            # in ciRequest. ciEndDate is when a pending request expires.
+            oid: 1.3.6.1.4.1.61209.1.2.9
+            type: structural
+            description: A proposed change to an entry, applied once approved
+            must:
+                - cn
+                - ciChanges
+                - ciChangeTarget
+                - ciChangeType
+                - ciRequester
+                - ciRequestStatus
+                - ciRequestTime
+            may:
+                - ciChangeSubject
+                - ciEndDate
+                - ciID
+                - ciModifiersName
+                - ciModifyReason
+                - ciNotes
+        ciApproval:
+            # One approval decision, named cn=<time>-<uuid> under the request it
+            # decides, so a request with several approvers or steps keeps each
+            # decision separately. ciNotes holds the approver's comment.
+            oid: 1.3.6.1.4.1.61209.1.2.10
+            type: structural
+            description: A decision on a change request
+            possSuperiors:
+                - ciChangeRequest
+            must:
+                - cn
+                - ciApprover
+                - ciDecision
+                - ciDecisionTime
+            may:
+                - ciNotes
