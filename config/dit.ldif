@@ -1,95 +1,182 @@
 dn: ou=people,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: people
 description: Container for people objects
 
 dn: ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: sors
 description: Top-level container for system of record (SOR) objects
 
 dn: ou=employees,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: employees
 description: Container for employee objects
 
 dn: ou=contingent workers,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: contingent workers
 description: Container for contingent workers objects
 
 dn: ou=affiliates,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: affiliates
 description: Container for affiliates objects
 
 dn: ou=agents,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: agents
 description: Container for AI agent objects
 
 dn: ou=services,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: services
 description: Container for service objects
 
 dn: ou=clones,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: clones
 description: Container for clone objects, like a user's test doppelganger profile
 
 dn: ou=sundries,ou=sors,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: sundries
 description: Container for sundry objects; each object in ou=people is eligible for a sundry object
 
 dn: ou=groups,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: groups
 description: Top-level container for group objects
 
 dn: ou=access,ou=groups,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: access
 description: Top-level container for access group objects
 
 dn: ou=org units,ou=groups,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: org units
 description: Top-level container for org unit group objects
+
+dn: ou=app roles,ou=groups,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
+ou: app roles
+description: What people may do in each app, for apps that leave that to the directory; one OU per app and one group per role
+
+dn: ou=idms,ou=app roles,ou=groups,@BASE_DN@
+objectClass: top
+objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
+ou: idms
+description: Roles in the IDMS app. The app cannot change these itself
+
+dn: cn=super admin,ou=idms,ou=app roles,ou=groups,@BASE_DN@
+objectClass: top
+#AD objectClass: group
+objectClass: groupOfNames
+objectClass: ciGroup
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
+ciID: g4t9xw2mrk7ha
+#AD sAMAccountName: g4t9xw2mrk7ha
+#AD groupType: 8
+cn: super admin
+description: Can do everything in the IDMS app
+
+dn: cn=identity admin,ou=idms,ou=app roles,ou=groups,@BASE_DN@
+objectClass: top
+#AD objectClass: group
+objectClass: groupOfNames
+objectClass: ciGroup
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
+ciID: gq6n3vd8ye1zc
+#AD sAMAccountName: gq6n3vd8ye1zc
+#AD groupType: 8
+cn: identity admin
+description: Can match records to people, and release and merge them
+
+dn: cn=read only,ou=idms,ou=app roles,ou=groups,@BASE_DN@
+objectClass: top
+#AD objectClass: group
+objectClass: groupOfNames
+objectClass: ciGroup
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
+ciID: g0f5jb7spn4wt
+#AD sAMAccountName: g0f5jb7spn4wt
+#AD groupType: 8
+cn: read only
+description: Can look at people
 
 dn: ou=services,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: services
 description: Top-level container for service objects
 
 dn: ou=locations,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: locations
 description: Top-level container for location objects
 
 dn: ou=requests,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: requests
 description: Top-level container for change request objects and their approvals
 
 dn: ou=changelog,@BASE_DN@
 objectClass: top
 objectClass: organizationalUnit
+objectClass: ciManagedEntry
+ciAuthorizedSource: BOOTSTRAP
 ou: changelog
 description: Top-level container for changelog objects

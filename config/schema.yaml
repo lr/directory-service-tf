@@ -139,6 +139,7 @@ attributeSets:
         - ciAffiliationCode
         - ciAssistant
         - ciAssistantTo
+        - ciAuthorizedSource
         - ciConfigItem
         - ciCostCenter
         - ciCostCenterCode
@@ -182,6 +183,7 @@ attributeSets:
         - ciManagerLoginPrefix
         - ciManagerName
         - ciManagerSORID
+        - ciMatchStatus
         - ciMiddleName
         - ciModifiersName
         - ciModifyReason
@@ -202,6 +204,7 @@ attributeSets:
         - ciPrimaryPositionCode
         - ciPreferredName
         - ciPrimaryRecord
+        - ciPriorCiID
         - ciPriorUsername
         - ciPronouns
         - ciRelease
@@ -318,6 +321,17 @@ schema:
             type: dn
             singleValue: false
             description: The DN of a person/entity to whom this person/entity is an assistant
+            searchFlags:
+        ciAuthorizedSource:
+            oid: 1.3.6.1.4.1.61209.1.1.121
+            type: string
+            singleValue: false
+            # IDMS_INGESTION (loads SOR data), IDMS_ENGINE (matches and builds people),
+            # IDMS_UI (someone using the app or its API) and BOOTSTRAP (put there by a
+            # directory administrator, such as the starter tree). The IDMS will not
+            # write an entry that names others and not itself. It is a label, not a
+            # lock: the directory's own permissions decide who can write.
+            description: A process that is meant to write an entry, such as IDMS_ENGINE
             searchFlags:
         ciChanges:
             oid: 1.3.6.1.4.1.61209.1.1.5
@@ -642,6 +656,16 @@ schema:
             # included, so the manager's record can be looked up with it.
             description: The identifier (ciSORID) of a person's manager within a System of Record (SOR), prefixed with the SOR's code
             searchFlags:
+        ciMatchStatus:
+            oid: 1.3.6.1.4.1.61209.1.1.119
+            type: string
+            singleValue: true
+            # REQUIRES_MANUAL_MATCHING on a record that might belong to an existing
+            # person, or was released from one. It has no ciID until someone decides,
+            # and the matching engine leaves it alone.
+            description: Whether a record needs a person to match it to a ciID
+            searchFlags:
+                - index
         ciMemberURL:
             oid: 1.3.6.1.4.1.61209.1.1.53
             type: string
@@ -792,6 +816,15 @@ schema:
             singleValue: true
             description: Indicates whether a record is the primary record for a person/entity
             searchFlags:
+        ciPriorCiID:
+            oid: 1.3.6.1.4.1.61209.1.1.120
+            type: string
+            singleValue: false
+            # When two identities turn out to be one person, the one that is kept gets
+            # the other's ciID here, so the old ID still finds them and is never reused.
+            description: A ciID previously held by a person/entity
+            searchFlags:
+                - index
         ciPriorUsername:
             oid: 1.3.6.1.4.1.61209.1.1.78
             type: string
@@ -1067,6 +1100,8 @@ schema:
                 - ciLabel
                 - ciTag
         ciGroup:
+            # Added to the directory's own group class: group in AD, groupOfNames in
+            # OpenDJ/Ping. In this directory, an AD group's sAMAccountName is its ciID.
             oid: 1.3.6.1.4.1.61209.1.2.3
             type: aux
             description: A group linked to its Canonical Identity
@@ -1077,6 +1112,14 @@ schema:
                 - ciMemberURL
                 - ciSyncTarget
                 - ciTag
+        ciManagedEntry:
+            # For entries whose classes do not have it, such as an OU or a group.
+            oid: 1.3.6.1.4.1.61209.1.2.11
+            type: aux
+            description: An entry that says which processes are meant to write it
+            must:
+            may:
+                - ciAuthorizedSource
         ciOrgUnitRecord:
             oid: 1.3.6.1.4.1.61209.1.2.4
             type: aux
