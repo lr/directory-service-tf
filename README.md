@@ -85,7 +85,8 @@ search:
 (&(objectClass=ciChangeRecord)(ciChangeSubject=<ciID>)(ciChangeTime>=20261215000000Z))
 ```
 
-Records are named `cn=<time>-<uuid>` under `ou=changelog` and purged by age. Writing
+Records are named `cn=<time>-<uuid>` under `ou=changelog`. Old ones are
+deleted by a job, or expire by themselves in AD. Writing
 them is best-effort: a failure is logged but does not fail the change itself.
 A change carried out from an approved request names that request in `ciRequest`.
 

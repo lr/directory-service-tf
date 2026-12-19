@@ -1170,7 +1170,7 @@ schema:
         ciChangeRecord:
             # One change to one entry, written by the save/sync process right after
             # the change itself (AD has no changelog). Named cn=<time>-<uuid> under
-            # a changelog OU, and purged by age. Search by ciChangeSubject (who or
+            # a changelog OU. Search by ciChangeSubject (who or
             # what was affected), ciChangeTarget and ciChangeTime; ciModifiersName
             # and ciModifyReason say who made the change and why.
             oid: 1.3.6.1.4.1.61209.1.2.8
